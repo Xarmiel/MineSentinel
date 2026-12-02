@@ -65,5 +65,17 @@ class TestUmbralCaptura(unittest.TestCase):
         self.assertEqual(p.total_infracciones, 1)
 
 
+class TestCrucesDeLinea(unittest.TestCase):
+
+    def test_izquierda_a_derecha_entra_y_al_reves_sale(self):
+        enviados = []
+        cliente = SimpleNamespace(enviar_movimiento_aforo=lambda tipo, tid, rol: enviados.append(tipo))
+        p = PipelineEPP(detector=SimpleNamespace(), cliente=cliente, rol_id=1, linea=0.5)
+        for x1 in (10, 60, 10, 10):  # izquierda, derecha, izquierda, sin moverse
+            persona = Persona(track_id=1, caja=Caja(x1, 0, x1 + 20, 80), confianza=0.9)
+            p._cruces_de_linea(_analisis(personas=[persona]), 100)
+        self.assertEqual(enviados, ["ENTRADA", "SALIDA"])
+
+
 if __name__ == "__main__":
     unittest.main()

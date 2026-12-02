@@ -397,8 +397,8 @@ class PublicadorFrames:
 
 class PipelineEPP:
 
-    LADO_ARRIBA = "ARRIBA"
-    LADO_ABAJO = "ABAJO"
+    LADO_IZQUIERDA = "IZQUIERDA"
+    LADO_DERECHA = "DERECHA"
 
     def __init__(self, detector, cliente: MineSentinelClient, rol_id: int = 1,
                  linea: float = 0.5, mostrar: bool = False, dry_run: bool = False,
@@ -430,16 +430,17 @@ class PipelineEPP:
         self._cerrada_en: Dict[tuple, float] = {}
 
 
-    def _cruces_de_linea(self, analisis, alto_frame: int) -> None:
+    def _cruces_de_linea(self, analisis, ancho_frame: int) -> None:
+        # Línea vertical: cruzar de izquierda a derecha es ENTRADA, al revés SALIDA.
         for persona in analisis.personas:
-            y = persona.caja.pie[1] / max(1, alto_frame)
-            lado = self.LADO_ABAJO if y >= self.linea else self.LADO_ARRIBA
+            x = persona.caja.centro[0] / max(1, ancho_frame)
+            lado = self.LADO_DERECHA if x >= self.linea else self.LADO_IZQUIERDA
             anterior = self.lado_por_track.get(persona.track_id)
             self.lado_por_track[persona.track_id] = lado
             if anterior is None or anterior == lado:
                 continue
 
-            tipo = "ENTRADA" if (anterior == self.LADO_ARRIBA and lado == self.LADO_ABAJO) else "SALIDA"
+            tipo = "ENTRADA" if (anterior == self.LADO_IZQUIERDA and lado == self.LADO_DERECHA) else "SALIDA"
             self.total_movimientos += 1
             if self.dry_run:
                 logger.info("[DRY-RUN] %s del track #%s", tipo, persona.track_id)
@@ -675,7 +676,7 @@ class PipelineEPP:
 
                 analisis = self.detector.analizar(frame, rol_id=self.rol_id, linea=self.linea)
                 processed += 1
-                self._cruces_de_linea(analisis, frame.shape[0])
+                self._cruces_de_linea(analisis, frame.shape[1])
                 self._reportar_infracciones(analisis, incluir_epp=False)
                 self._sincronizar_episodios(analisis)
                 self._publicar_cuadro(analisis)
@@ -789,7 +790,7 @@ def main():
     parser.add_argument("--config", default=CONFIG_DEFAULT, help="Ruta a epp_config.yaml")
     parser.add_argument("--rol", type=int, default=1, help="rol_id de roles_personal (define el EPP obligatorio)")
     parser.add_argument("--linea", type=float, default=0.5,
-                        help="Altura de la línea virtual de aforo, como fracción (0.0-1.0)")
+                        help="Posición horizontal de la línea vertical de aforo, como fracción del ancho (0.0-1.0)")
     parser.add_argument("--interval", type=float, default=3.5, help="Intervalo de eventos en simulación (segundos)")
     parser.add_argument("--mostrar", action="store_true", help="Abrir ventana con el video anotado")
     parser.add_argument("--dry-run", action="store_true",

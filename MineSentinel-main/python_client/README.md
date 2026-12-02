@@ -56,7 +56,7 @@ python yolo_sentinel_client.py --mode simulation --interval 3
 | Flag | Por defecto | Descripción |
 |---|---|---|
 | `--rol` | `1` | `rol_id` de `roles_personal`. Define qué EPP es obligatorio (ver §4) |
-| `--linea` | `0.5` | Altura de la línea virtual de aforo, como fracción del alto del frame |
+| `--linea` | `0.5` | Posición de la línea vertical de aforo, como fracción del ancho del frame (izquierda → derecha = ENTRADA) |
 | `--config` | `epp_config.yaml` | Reglas, mapeo de clases y pesos |
 | `--confianza` | `0.35` | Umbral de detección |
 | `--device` | `cpu` | `cuda:0` si hay GPU NVIDIA |
