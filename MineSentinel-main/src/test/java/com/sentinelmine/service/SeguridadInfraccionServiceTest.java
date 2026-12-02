@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -340,6 +341,22 @@ class SeguridadInfraccionServiceTest {
         assertEquals(7L, kpis.get("infracciones"));
         assertEquals("Casco", kpis.get("eppMasIncumplido"));
         assertEquals(5L, kpis.get("eppMasIncumplidoConteo"));
+        assertEquals(2, ((List<?>) kpis.get("infraccionesPorEpp")).size());
+    }
+
+    @Test
+    @DisplayName("KPIs del turno: la serie por hora cubre 12 horas y cuenta en la hora correcta")
+    void obtenerKpisTurnoActivo_seriePorHora() {
+        LocalDateTime ahora = LocalDateTime.now();
+        when(faltaEPPRepository.fechasInfraccionesDesde(any()))
+                .thenReturn(List.of(ahora, ahora, ahora.minusHours(1)));
+
+        @SuppressWarnings("unchecked")
+        var serie = (List<Map<String, Object>>) seguridadInfraccionService.obtenerKpisTurnoActivo().get("infraccionesPorHora");
+
+        assertEquals(12, serie.size());
+        assertEquals(2L, serie.get(11).get("total"));
+        assertEquals(1L, serie.get(10).get("total"));
     }
 
     @Test

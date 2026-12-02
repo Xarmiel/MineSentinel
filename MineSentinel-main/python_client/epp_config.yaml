@@ -63,6 +63,14 @@ asignacion:
   # genera alerta. Sólo gobierna las clases de ausencia explícita (no_*) e
   # impostores, que este modelo no tiene.
   confianza_suelto: 0.60
+  # Casco mal colocado: si TODOS los cascos de una persona tienen su centro por
+  # debajo de esta fracción superior de su recuadro (en la mano, colgado, en la
+  # cintura), se reporta "mal colocado" en vez de contarlo como puesto.
+  # 0.30 = el tercio superior del cuerpo visible. Si la cámara solo enfoca de
+  # pecho hacia arriba, sube el valor (p.ej. 0.45) para no dar falsos positivos.
+  # El modelo no distingue casco torcido ni sin barbiquejo: eso exigiría reentrenar.
+  zona_colocacion:
+    CASCO: 0.30
 
 # =============================================================================
 # CATÁLOGO CANÓNICO DE EPP
@@ -231,11 +239,9 @@ emision:
   # Cuántos frames se exige que un track lleve continual sin infracciones antes
   # de permitir un nuevo reporte. Filtra falsos positivos de un solo frame.
   frames_estables: 5
-  # Confianza mínima para que una ausencia sin evidencia directa genere alerta.
-  # No filtra detecciones: es el valor que se REPORTA como nivelConfianza cuando
-  # el motor infiere una ausencia sin caja que la respalde. Bajado a 0.30 para
-  # que no se atribuya al backend más certeza de la que el modelo realmente
-  # tiene en las gafas (~0.30).
+  # Valor de respaldo que se reporta como nivelConfianza de una ausencia
+  # deducida cuando no hay persona de referencia. Con persona, se usa la
+  # confianza de la persona (ver confianza_captura).
   confianza_minima_alerta: 0.30
 
   # --- Ciclo de vida de la infracción (apertura y cierre de episodio) ---
@@ -248,10 +254,19 @@ emision:
   # parpadeo del modelo: con 3 (0.15 s a 20 fps) las gafas, que el modelo
   # pierde al girar la cabeza, generaban decenas de faltas que se resolvían
   # solas. 25 frames ≈ 1.2 s de ausencia sostenida.
-  frames_abrir: 25
+  # Subido a 40 (~2 s a 20 fps) para tomar menos capturas: solo faltas sostenidas.
+  frames_abrir: 40
   # Frames consecutivos sin falta antes de CERRAR (resolver) el episodio.
   # Reabrir exige otros frames_abrir, así que cerrar rápido no genera ruido.
   frames_cerrar: 8
+  # Pocas fotos con mucha confianza: un episodio (y su captura) solo se abre con
+  # frames cuya confianza llega a este umbral. En una falta deducida (no hay caja
+  # de "sin casco") la confianza es la de la persona detectada; en un casco mal
+  # colocado, la menor entre persona y casco.
+  confianza_captura: 0.80
+  # Tras resolverse una falta, segundos antes de volver a abrir (y fotografiar)
+  # la misma falta del mismo trabajador. Evita una foto cada vez que parpadea.
+  reapertura_segundos: 120.0
 
 # =============================================================================
 # CUADRO DE CUMPLIMIENTO (vista en vivo por persona)
