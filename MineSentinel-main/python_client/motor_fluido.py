@@ -169,7 +169,7 @@ class MotorDosHilos:
             self.frames_analizados += 1
             self.estado.publicar(frame, analisis)
 
-            self.pipeline._cruces_de_linea(analisis, frame.shape[0])
+            self.pipeline._cruces_de_linea(analisis, frame.shape[1])
             self.pipeline._reportar_infracciones(analisis, incluir_epp=False)
             self.pipeline._sincronizar_episodios(analisis)
             self.pipeline._publicar_cuadro(analisis)

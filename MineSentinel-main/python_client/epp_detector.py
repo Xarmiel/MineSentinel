@@ -631,9 +631,10 @@ class DetectorEPP:
         ayu = max(2, int(min(ancho, alto) / 420))
 
         if linea is not None:
-            y = int(linea * alto)
-            cv2.line(imagen, (0, y), (ancho, y), (246, 166, 35), max(1, ayu // 2))
-            self._texto(cv2, imagen, "LINEA DE CONTROL", (8, y - 8), (246, 166, 35), 0.45)
+            x = int(linea * ancho)
+            cv2.line(imagen, (x, 0), (x, alto), (246, 166, 35), max(1, ayu // 2))
+            self._texto(cv2, imagen, "ENTRADA ->", (x + 6, 44), (246, 166, 35), 0.45)
+            self._texto(cv2, imagen, "<- SALIDA", (max(0, x - 90), 44), (246, 166, 35), 0.45)
 
         for elemento in analisis.elementos:
             color = self.COLORES.get(elemento.estado, self.COLORES["OTRO"])

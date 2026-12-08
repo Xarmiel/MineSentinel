@@ -330,15 +330,17 @@ export class Episodios {
 // ---------- Cruces de la línea de control (aforo) ----------
 export class Cruces {
     constructor(linea = LINEA) { this.linea = linea; this.lado = new Map(); }
-    detectar(personas, altoFrame) {
+    // Línea vertical: cruzar de izquierda a derecha es ENTRADA, al revés SALIDA.
+    detectar(personas, anchoFrame) {
         const movimientos = [];
         for (const p of personas) {
-            const lado = p.caja.y2 / Math.max(1, altoFrame) >= this.linea ? 'ABAJO' : 'ARRIBA';
+            const x = (p.caja.x1 + p.caja.x2) / 2;
+            const lado = x / Math.max(1, anchoFrame) >= this.linea ? 'DERECHA' : 'IZQUIERDA';
             const anterior = this.lado.get(p.trackId);
             this.lado.set(p.trackId, lado);
             p.lado = lado;
             if (anterior && anterior !== lado) {
-                movimientos.push({ tipo: anterior === 'ARRIBA' ? 'ENTRADA' : 'SALIDA', trackId: p.trackId });
+                movimientos.push({ tipo: anterior === 'IZQUIERDA' ? 'ENTRADA' : 'SALIDA', trackId: p.trackId });
             }
         }
         const vivos = new Set(personas.map(p => p.trackId));
@@ -479,7 +481,7 @@ export class MotorNavegador {
                 this.fps = 1000 / Math.max(1, performance.now() - inicio);
                 this.analisis = analisis;
 
-                for (const m of this.cruces.detectar(analisis.personas, this.video.videoHeight)) {
+                for (const m of this.cruces.detectar(analisis.personas, this.video.videoWidth)) {
                     postJson('/api/v1/aforo/movimiento', { tipoMovimiento: m.tipo, trackId: m.trackId, rolId: ROL_ID })
                         .catch(e => console.warn('[vision]', e));
                 }
@@ -523,11 +525,12 @@ export class MotorNavegador {
             ctx.fillStyle = color;
             ctx.fillText(t, x + 2, y - 2);
         };
-        const yLinea = LINEA * h;
+        const xLinea = LINEA * w;
         ctx.strokeStyle = '#23a6f6';
         ctx.lineWidth = Math.max(1, ayu / 2);
-        ctx.beginPath(); ctx.moveTo(0, yLinea); ctx.lineTo(w, yLinea); ctx.stroke();
-        texto('LINEA DE CONTROL', 8, yLinea - 8, '#23a6f6', 14);
+        ctx.beginPath(); ctx.moveTo(xLinea, 0); ctx.lineTo(xLinea, h); ctx.stroke();
+        texto('ENTRADA →', xLinea + 6, 48, '#23a6f6', 14);
+        texto('← SALIDA', Math.max(4, xLinea - 90), 48, '#23a6f6', 14);
 
         const a = this.analisis;
         if (a) {

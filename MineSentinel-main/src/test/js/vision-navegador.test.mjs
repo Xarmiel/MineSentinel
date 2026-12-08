@@ -81,9 +81,12 @@ test('episodios abren tras frames_abrir y cierran tras frames_cerrar', async () 
     assert.deepEqual(llamadas, ['abrir', 'cerrar 42']);
 });
 
-test('cruces de línea', () => {
+test('cruces de línea: izquierda → derecha es ENTRADA, derecha → izquierda es SALIDA', () => {
     const c = new Cruces(0.5);
-    assert.deepEqual(c.detectar([{ trackId: 1, caja: caja(0, 0, 10, 40) }], 100), []);
-    assert.deepEqual(c.detectar([{ trackId: 1, caja: caja(0, 0, 10, 60) }], 100), [{ tipo: 'ENTRADA', trackId: 1 }]);
+    assert.deepEqual(c.detectar([{ trackId: 1, caja: caja(20, 0, 40, 80) }], 100), []);
+    assert.deepEqual(c.detectar([{ trackId: 1, caja: caja(60, 0, 80, 80) }], 100), [{ tipo: 'ENTRADA', trackId: 1 }]);
+    assert.deepEqual(c.detectar([{ trackId: 1, caja: caja(20, 0, 40, 80) }], 100), [{ tipo: 'SALIDA', trackId: 1 }]);
+    // moverse en vertical no cruza la línea
+    assert.deepEqual(c.detectar([{ trackId: 1, caja: caja(20, 50, 40, 99) }], 100), []);
 });
 
