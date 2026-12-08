@@ -1,10 +1,23 @@
 package com.sentinelmine.service;
 
+import com.sentinelmine.dto.AforoDTO;
 import com.sentinelmine.dto.AlertaViewDTO;
 import com.sentinelmine.entity.CierreAuditoriaTurno;
 import com.sentinelmine.entity.EventoTurno;
 import com.sentinelmine.entity.MovimientoAforo;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.TreeMap;
 
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
@@ -47,6 +60,87 @@ public class ReporteExportService {
         }
 
         return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Dashboard en Excel: hojas Resumen, Alertas y Movimientos de aforo. */
+    public byte[] generarExcelDashboard(AforoDTO aforo, String turno,
+                                        List<AlertaViewDTO> alertas,
+                                        List<MovimientoAforo> movimientos) throws IOException {
+        try (XSSFWorkbook libro = new XSSFWorkbook(); ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
+            CellStyle negrita = libro.createCellStyle();
+            Font fuente = libro.createFont();
+            fuente.setBold(true);
+            negrita.setFont(fuente);
+
+            Map<String, Integer> porPrioridad = new TreeMap<>();
+            Map<String, Integer> porEstado = new TreeMap<>();
+            for (AlertaViewDTO a : alertas) {
+                porPrioridad.merge(a.getPrioridadTexto() != null ? a.getPrioridadTexto() : "Sin prioridad", 1, Integer::sum);
+                porEstado.merge(a.getEstadoAlerta() != null ? a.getEstadoAlerta() : "Sin estado", 1, Integer::sum);
+            }
+            List<Object[]> resumen = new java.util.ArrayList<>(List.of(
+                    new Object[]{"Generado", LocalDateTime.now().format(FORMATO_FECHA_HORA)},
+                    new Object[]{"Turno", turno},
+                    new Object[]{"Aforo actual", aforo.getActual()},
+                    new Object[]{"Aforo máximo", aforo.getMaximo()},
+                    new Object[]{"Aforo mínimo", aforo.getMinimo()},
+                    new Object[]{"Ocupación %", aforo.getPorcentaje()},
+                    new Object[]{"Estado del aforo", aforo.getEstado()},
+                    new Object[]{"Total de alertas", alertas.size()},
+                    new Object[]{"Movimientos exportados", movimientos.size()}));
+            porPrioridad.forEach((k, v) -> resumen.add(new Object[]{"Alertas · prioridad " + k, v}));
+            porEstado.forEach((k, v) -> resumen.add(new Object[]{"Alertas · estado " + k, v}));
+            escribirHoja(libro, "Resumen", negrita, new String[]{"Indicador", "Valor"}, resumen);
+
+            escribirHoja(libro, "Alertas", negrita,
+                    new String[]{"ID", "Tipo", "Fecha y hora", "Descripción", "Trabajador", "Track", "Rol",
+                            "Prioridad", "Estado", "Notificado jefe", "Confianza", "Turno"},
+                    alertas.stream().map(a -> new Object[]{a.getId(), a.getTipo(),
+                            a.getFechaHora() != null ? a.getFechaHora().format(FORMATO_FECHA_HORA) : a.getFechaFormateada(),
+                            a.getDescripcion(), a.getTrabajadorCodigo(), a.getTrackId(), a.getRolNombre(),
+                            a.getPrioridadTexto(), a.getEstadoAlerta(), a.isNotificadoJefeTurno() ? "SI" : "NO",
+                            a.getNivelConfianza(), a.getTurnoNombre()}).toList());
+
+            escribirHoja(libro, "Movimientos aforo", negrita,
+                    new String[]{"ID", "Turno", "Tipo", "Rol", "Track", "Fecha y hora"},
+                    movimientos.stream().map(m -> new Object[]{m.getMovimientoId(),
+                            m.getEventoTurno() != null && m.getEventoTurno().getTurno() != null
+                                    ? m.getEventoTurno().getTurno().getNombre() : null,
+                            m.getTipoMovimiento() != null ? m.getTipoMovimiento().name() : null,
+                            m.getRol() != null ? m.getRol().getNombre() : null,
+                            m.getTrackId(),
+                            m.getFechaHora() != null ? m.getFechaHora().format(FORMATO_FECHA_HORA) : null}).toList());
+
+            libro.write(salida);
+            return salida.toByteArray();
+        }
+    }
+
+    private static void escribirHoja(XSSFWorkbook libro, String nombre, CellStyle negrita,
+                                     String[] encabezado, List<Object[]> filas) {
+        Sheet hoja = libro.createSheet(nombre);
+        Row cabecera = hoja.createRow(0);
+        for (int i = 0; i < encabezado.length; i++) {
+            Cell celda = cabecera.createCell(i);
+            celda.setCellValue(encabezado[i]);
+            celda.setCellStyle(negrita);
+        }
+        int r = 1;
+        for (Object[] fila : filas) {
+            Row row = hoja.createRow(r++);
+            for (int i = 0; i < fila.length; i++) {
+                Object v = fila[i];
+                if (v instanceof Number n) {
+                    row.createCell(i).setCellValue(n.doubleValue());
+                } else if (v != null) {
+                    row.createCell(i).setCellValue(v.toString());
+                }
+            }
+        }
+        for (int i = 0; i < encabezado.length; i++) {
+            hoja.autoSizeColumn(i);
+        }
+        hoja.createFreezePane(0, 1);
     }
 
     public byte[] generarCsvMovimientosAforo(List<MovimientoAforo> movimientos) {

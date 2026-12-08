@@ -609,3 +609,8 @@ body {
 @media (max-width: 500px) {
     .kpi-strip { grid-template-columns: 1fr; }
 }
+
+/* Página de logs */
+.log-app { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; font-size: .72rem; max-height: 60vh; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+.log-error { color: #c0392b; font-weight: 600; }
+.log-warn { color: #b9770e; }

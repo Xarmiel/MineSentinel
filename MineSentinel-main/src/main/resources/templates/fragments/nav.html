@@ -13,12 +13,13 @@
         <a th:href="@{/}">Dashboard</a>
         <a th:href="@{/camara}">Cámara</a>
         <a th:href="@{/panel-admin}" th:if="${session.rol == 'ADMIN'}">Panel Admin</a>
+        <a th:href="@{/panel-admin/logs}" th:if="${session.rol == 'ADMIN'}">Logs</a>
         <a th:href="@{/historial}">Historial</a>
         <a th:href="@{/logout}">Salir</a>
     </nav>
     <div class="topbar-status">
         <span class="pill" id="pillTurnoActual" th:text="${turno}">Turno A · Guardia Día (Mañana)</span>
-        <button type="button" id="btnPasarTurno" onclick="ejecutarPasarTurno()" class="btn-pasar-turno" style="background: #f6a623; color: #12151c; border: none; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-left: 0.4rem; display: inline-flex; align-items: center; gap: 0.3rem;">
+        <button type="button" id="btnPasarTurno" th:if="${session.rol == 'ADMIN'}" onclick="ejecutarPasarTurno()" class="btn-pasar-turno" style="background: #f6a623; color: #12151c; border: none; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-left: 0.4rem; display: inline-flex; align-items: center; gap: 0.3rem;">
             🔄 Pasar turno
         </button>
         <span class="pill pill-warning">Analítica IA en pausa</span>

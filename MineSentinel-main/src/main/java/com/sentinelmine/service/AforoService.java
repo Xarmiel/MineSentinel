@@ -122,15 +122,6 @@ public class AforoService {
         }
     }
 
-    @Transactional
-    public void resetearAforo() {
-        try {
-            movimientoAforoRepository.deleteAll();
-            ultimoEvento = "Aforo reiniciado a 0 - Sin movimientos";
-        } catch (Exception e) {
-        }
-    }
-
     @Transactional(readOnly = true)
     public int getAforoActual() {
         try {

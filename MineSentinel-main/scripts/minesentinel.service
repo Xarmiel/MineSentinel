@@ -1,0 +1,19 @@
+# Servicio systemd del backend. Instalar: sudo cp scripts/minesentinel.service /etc/systemd/system/
+# y luego: sudo systemctl daemon-reload && sudo systemctl enable --now minesentinel
+[Unit]
+Description=MineSentinel backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/minesentinel
+EnvironmentFile=/opt/minesentinel/minesentinel.env
+Environment=BROWSER_AUTO_LAUNCH=false LOG_FILE=/opt/minesentinel/logs/minesentinel.log
+ExecStart=/usr/bin/java -XX:MaxRAMPercentage=75 -jar /opt/minesentinel/app.jar
+# Mantenimiento operativo: si el proceso cae, systemd lo levanta solo.
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target

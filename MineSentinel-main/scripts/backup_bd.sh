@@ -13,7 +13,8 @@ RETENCION_DIAS="${RETENCION_DIAS:-14}"
 fecha=$(date +%Y%m%d-%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-PGPASSWORD="$DB_PASSWORD" PGSSLMODE=require pg_dump \
+# PG_DUMP permite usar un pg_dump de la misma versión mayor que el servidor.
+PGPASSWORD="$DB_PASSWORD" PGSSLMODE="${PGSSLMODE:-require}" "${PG_DUMP:-pg_dump}" \
   -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -d "$DB_NAME" \
   --schema=public --no-owner -Fc -f "$BACKUP_DIR/bd-$fecha.dump"
 

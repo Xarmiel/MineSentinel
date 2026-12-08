@@ -17,7 +17,9 @@ import com.sentinelmine.service.AforoService;
 import com.sentinelmine.service.AlertaService;
 import com.sentinelmine.service.EventoTurnoService;
 import com.sentinelmine.service.MovimientoAforoService;
+import com.sentinelmine.service.RegistroAccionService;
 import com.sentinelmine.service.SeguridadInfraccionService;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,17 +40,20 @@ public class AforoRestController {
     private final SeguridadInfraccionService seguridadInfraccionService;
     private final AforoService aforoService;
     private final AlertaService alertaService;
+    private final RegistroAccionService registroAccionService;
 
     public AforoRestController(MovimientoAforoService movimientoAforoService,
                                EventoTurnoService eventoTurnoService,
                                SeguridadInfraccionService seguridadInfraccionService,
                                AforoService aforoService,
-                               AlertaService alertaService) {
+                               AlertaService alertaService,
+                               RegistroAccionService registroAccionService) {
         this.movimientoAforoService = movimientoAforoService;
         this.eventoTurnoService = eventoTurnoService;
         this.seguridadInfraccionService = seguridadInfraccionService;
         this.aforoService = aforoService;
         this.alertaService = alertaService;
+        this.registroAccionService = registroAccionService;
     }
 
 
@@ -74,21 +79,25 @@ public class AforoRestController {
     @PostMapping("/turnos/abrir")
     public ResponseEntity<EventoTurno> abrirTurno(
             @RequestParam @NonNull Long turnoId,
-            @RequestParam(required = false) LocalDateTime fechaInicio) {
+            @RequestParam(required = false) LocalDateTime fechaInicio,
+            HttpSession session) {
         EventoTurno nuevoEvento = eventoTurnoService.abrirTurno(turnoId, fechaInicio);
+        registroAccionService.registrar(session, "ABRIR_TURNO", "Evento " + nuevoEvento.getEventoId());
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoEvento);
     }
 
     @PostMapping("/turnos/{eventoId}/cerrar")
-    public ResponseEntity<CierreTurnoResponseDTO> cerrarTurno(@PathVariable Long eventoId) {
+    public ResponseEntity<CierreTurnoResponseDTO> cerrarTurno(@PathVariable Long eventoId, HttpSession session) {
         CierreTurnoResponseDTO cierre = eventoTurnoService.cerrarTurno(eventoId);
+        registroAccionService.registrar(session, "CERRAR_TURNO", "Evento " + eventoId);
         return ResponseEntity.ok(cierre);
     }
 
     @PostMapping("/turnos/pasar")
-    public ResponseEntity<?> pasarTurno() {
+    public ResponseEntity<?> pasarTurno(HttpSession session) {
+        // El aforo solo suma movimientos del turno ACTIVO: cerrar el turno ya lo deja en 0 sin borrar el historial.
         EventoTurno nuevoTurno = eventoTurnoService.pasarSiguienteTurno();
-        aforoService.resetearAforo();
+        registroAccionService.registrar(session, "PASAR_TURNO", "Nuevo turno: " + nuevoTurno.getTurno().getNombre());
         return ResponseEntity.ok(java.util.Map.of(
                 "success", true,
                 "turnoNombre", nuevoTurno.getTurno().getNombre(),
@@ -115,8 +124,11 @@ public class AforoRestController {
     }
 
     @PostMapping("/seguridad/infracciones/resolucion")
-    public ResponseEntity<FaltaEPP> resolverInfraccionEPP(@Valid @RequestBody InfraccionResolucionRequestDTO request) {
+    public ResponseEntity<FaltaEPP> resolverInfraccionEPP(@Valid @RequestBody InfraccionResolucionRequestDTO request,
+                                                          HttpSession session) {
         FaltaEPP falta = seguridadInfraccionService.resolverFaltaEPP(request);
+        registroAccionService.registrar(session, "RESOLVER_INFRACCION",
+                "Falta " + falta.getFaltaId() + (request.getMotivo() != null ? " · " + request.getMotivo() : ""));
         return ResponseEntity.ok(falta);
     }
 
