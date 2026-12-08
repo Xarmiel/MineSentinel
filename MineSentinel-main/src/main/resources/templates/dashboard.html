@@ -50,6 +50,21 @@
         </article>
     </section>
 
+    <section class="graficos-grid">
+        <article class="grafico-card">
+            <h3>Cumplimiento EPP · Turno</h3>
+            <div class="grafico-lienzo"><canvas id="graficoCumplimiento" role="img" aria-label="Personas con y sin falta de EPP en el turno"></canvas></div>
+        </article>
+        <article class="grafico-card">
+            <h3>Infracciones por EPP · Turno</h3>
+            <div class="grafico-lienzo"><canvas id="graficoPorEpp" role="img" aria-label="Infracciones por tipo de EPP en el turno"></canvas></div>
+        </article>
+        <article class="grafico-card">
+            <h3>Infracciones · Últimas 12 horas</h3>
+            <div class="grafico-lienzo"><canvas id="graficoPorHora" role="img" aria-label="Infracciones por hora en las últimas 12 horas"></canvas></div>
+        </article>
+    </section>
+
     <div class="dashboard-grid">
         <section class="aforo-card">
             <div class="card-header">
@@ -108,8 +123,66 @@
             </div>
         </section>
     </div>
+
 </main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <script>
+    const graficos = {};
+    function color(nombre) {
+        return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
+    }
+    function graficar(id, config) {
+        if (!window.Chart) return; // sin internet el dashboard sigue funcionando sin gráficos
+        if (graficos[id]) {
+            graficos[id].data = config.data;
+            graficos[id].update('none');
+            return;
+        }
+        Chart.defaults.color = color('--text-soft');
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        graficos[id] = new Chart(document.getElementById(id), {
+            ...config,
+            options: { responsive: true, maintainAspectRatio: false, animation: false, ...config.options }
+        });
+    }
+    function renderizarGraficos(k) {
+        const sinFalta = Math.max(0, (k.personasDetectadas || 0) - (k.personasConFalta || 0));
+        graficar('graficoCumplimiento', {
+            type: 'doughnut',
+            data: {
+                labels: ['Cumplen', 'Con falta'],
+                datasets: [{ data: [sinFalta, k.personasConFalta || 0],
+                             backgroundColor: [color('--success'), color('--danger')], borderWidth: 0 }]
+            },
+            options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        });
+        const porEpp = k.infraccionesPorEpp || [];
+        graficar('graficoPorEpp', {
+            type: 'bar',
+            data: {
+                labels: porEpp.map(e => e.epp),
+                datasets: [{ label: 'Infracciones', data: porEpp.map(e => e.total),
+                             backgroundColor: color('--accent'), borderRadius: 4 }]
+            },
+            options: { indexAxis: 'y', plugins: { legend: { display: false } },
+                       scales: { x: { beginAtZero: true, ticks: { precision: 0 } },
+                                 y: { grid: { display: false }, ticks: { callback(v) {
+                                     const t = this.getLabelForValue(v);
+                                     return t.length > 24 ? t.slice(0, 23) + '…' : t; } } } } }
+        });
+        const porHora = k.infraccionesPorHora || [];
+        graficar('graficoPorHora', {
+            type: 'bar',
+            data: {
+                labels: porHora.map(h => h.hora),
+                datasets: [{ label: 'Infracciones', data: porHora.map(h => h.total),
+                             backgroundColor: color('--warning'), borderRadius: 4 }]
+            },
+            options: { plugins: { legend: { display: false } },
+                       scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+        });
+    }
+
     async function cargarCuadroEpp() {
         try {
             const res = await fetch('/api/v1/vision/cuadro');
@@ -215,6 +288,7 @@
             document.getElementById('kpiEppMasIncumplido').textContent = k.eppMasIncumplido || 'Ninguno';
             document.getElementById('kpiEppMasIncumplidoDetalle').textContent =
                 k.eppMasIncumplido ? k.eppMasIncumplidoConteo + ' infracciones' : '';
+            renderizarGraficos(k);
         } catch (e) {
             console.error('No se pudieron cargar los KPIs del turno:', e);
         }

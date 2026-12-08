@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -214,6 +216,8 @@ public class SeguridadInfraccionService {
         return anomaliaMovimientoRepository.findUltimasAnomalias(PageRequest.of(0, limit));
     }
 
+    private static final int HORAS_GRAFICO = 12;
+
     @Transactional(readOnly = true)
     public Map<String, Object> obtenerKpisTurnoActivo() {
         Set<Integer> conFalta = new HashSet<>(faltaEPPRepository.trackIdsConFaltaTurnoActivo());
@@ -231,6 +235,28 @@ public class SeguridadInfraccionService {
         kpis.put("infracciones", faltaEPPRepository.contarInfraccionesTurnoActivo());
         kpis.put("eppMasIncumplido", porEpp.isEmpty() ? null : porEpp.get(0)[0]);
         kpis.put("eppMasIncumplidoConteo", porEpp.isEmpty() ? 0L : porEpp.get(0)[1]);
+
+        // Datos para los gráficos del dashboard.
+        List<Map<String, Object>> eppSerie = new ArrayList<>();
+        for (Object[] fila : porEpp) {
+            eppSerie.add(Map.of("epp", fila[0], "total", fila[1]));
+        }
+        kpis.put("infraccionesPorEpp", eppSerie);
+
+        LocalDateTime horaActual = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+        LocalDateTime desde = horaActual.minusHours(HORAS_GRAFICO - 1);
+        long[] porHora = new long[HORAS_GRAFICO];
+        for (LocalDateTime fecha : faltaEPPRepository.fechasInfraccionesDesde(desde)) {
+            int indice = (int) ChronoUnit.HOURS.between(desde, fecha.truncatedTo(ChronoUnit.HOURS));
+            if (indice >= 0 && indice < HORAS_GRAFICO) {
+                porHora[indice]++;
+            }
+        }
+        List<Map<String, Object>> horaSerie = new ArrayList<>();
+        for (int i = 0; i < HORAS_GRAFICO; i++) {
+            horaSerie.add(Map.of("hora", String.format("%02d:00", desde.plusHours(i).getHour()), "total", porHora[i]));
+        }
+        kpis.put("infraccionesPorHora", horaSerie);
         return kpis;
     }
 }

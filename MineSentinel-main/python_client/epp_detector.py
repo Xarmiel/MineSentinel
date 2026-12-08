@@ -163,6 +163,10 @@ class DetectorEPP:
         self.margen_x = float(asig.get("margen_x", 0.15))
         self.margen_y = float(asig.get("margen_y", 0.10))
         self.confianza_suelto = float(asig.get("confianza_suelto", 0.60))
+        # clave EPP -> fracción superior de la persona donde debe estar su centro.
+        self.zona_colocacion: Dict[str, float] = {
+            str(k): float(v) for k, v in (asig.get("zona_colocacion", {}) or {}).items()
+        }
 
         self.catalogo_epp: Dict[str, Any] = self.cfg.get("catalogo_epp", {}) or {}
         self.roles_cfg: Dict[str, Any] = self.cfg.get("roles", {}) or {}
@@ -175,6 +179,8 @@ class DetectorEPP:
         self.segundos_evaluacion = float(emision.get("segundos_evaluacion", 5.0))
         self.frames_abrir = max(1, int(emision.get("frames_abrir", 3)))
         self.frames_cerrar = max(1, int(emision.get("frames_cerrar", 8)))
+        self.confianza_captura = float(emision.get("confianza_captura", 0.0))
+        self.reapertura_segundos = float(emision.get("reapertura_segundos", 0.0))
 
         cuadro = self.cfg.get("cuadro", {}) or {}
         self.cuadro_intervalo = int(cuadro.get("intervalo_fotogramas", 10))
@@ -431,16 +437,47 @@ class DetectorEPP:
                   if (self.catalogo_epp.get(c, {}) or {}).get("verificable", False)]
         return claves, regla.get("nombre", f"Rol {rol_id}")
 
+    def _mal_colocados(self, elementos: List[Deteccion], persona: Optional[Caja]) -> Dict[str, Deteccion]:
+        """EPP detectado cuyo centro no cae en su zona del cuerpo (p.ej. casco en la mano)."""
+        if persona is None or persona.alto <= 0:
+            return {}
+        mal: Dict[str, Deteccion] = {}
+        for clave, fraccion in self.zona_colocacion.items():
+            propios = [d for d in elementos if d.clave == clave and d.estado == ESTADO_CONFORME]
+            limite = persona.y1 + persona.alto * fraccion
+            # Basta con uno bien puesto; arriba del recuadro (cabeza cortada) también vale.
+            if propios and all(d.caja.centro[1] > limite for d in propios):
+                mal[clave] = max(propios, key=lambda d: d.confianza)
+        return mal
+
     def _evaluar_hallazgos(self, elementos: List[Deteccion], track_id: int,
-                        obligatorios: List[str]) -> List[Infraccion]:
+                        obligatorios: List[str], persona: Optional[Persona] = None) -> List[Infraccion]:
         infracciones: List[Infraccion] = []
-        detectados = {d.clave for d in elementos if d.clave and d.estado == ESTADO_CONFORME}
+        mal_colocados = self._mal_colocados(elementos, persona.caja if persona else None)
+        detectados = {d.clave for d in elementos if d.clave and d.estado == ESTADO_CONFORME
+                      and d.clave not in mal_colocados}
+        # Una falta deducida no tiene caja propia: su certeza es la de haber visto a la persona.
+        confianza_inferida = persona.confianza if persona else self.confianza_minima_alerta
 
         for clave in obligatorios:
             meta = self.catalogo_epp.get(clave, {}) or {}
             if not meta.get("verificable", False):
                 continue
             if clave in detectados:
+                continue
+            if clave in mal_colocados:
+                epp = mal_colocados[clave]
+                infracciones.append(Infraccion(
+                    tipo=TIPO_FALTANTE,
+                    clave=clave,
+                    nombre_catalogo=meta.get("nombre", clave),
+                    descripcion=f"{meta.get('nombre', clave)} mal colocado (detectado fuera de su posición)",
+                    confianza=min(epp.confianza, confianza_inferida),
+                    track_id=track_id,
+                    clase_detectada=epp.clase,
+                    gravedad=self._gravedad.get(clave, GRAVEDAD_INTERMEDIA),
+                    evidencia_directa=True,
+                ))
                 continue
             ausencias = [d for d in elementos if d.clave == clave and d.estado == ESTADO_AUSENTE]
             if ausencias:
@@ -462,7 +499,7 @@ class DetectorEPP:
                     clave=clave,
                     nombre_catalogo=meta.get("nombre", clave),
                     descripcion=f"Sin {meta.get('nombre', clave)} detectado en la persona",
-                    confianza=self.confianza_minima_alerta,
+                    confianza=confianza_inferida,
                     track_id=track_id,
                     clase_detectada="",
                     gravedad=self._gravedad.get(clave, GRAVEDAD_INTERMEDIA),
@@ -646,7 +683,7 @@ class DetectorEPP:
         nuevas: List[Infraccion] = []
         vigentes: List[Infraccion] = []
         for persona in personas:
-            candidatas = self._evaluar_hallazgos(persona.elementos, persona.track_id, obligatorios)
+            candidatas = self._evaluar_hallazgos(persona.elementos, persona.track_id, obligatorios, persona)
             persona.elementos = [d for d in persona.elementos if d.estado == ESTADO_CONFORME]
             vigentes.extend(candidatas)
             nuevas.extend(i for i in candidatas if self._debe_emitir(persona.track_id, i, ahora))

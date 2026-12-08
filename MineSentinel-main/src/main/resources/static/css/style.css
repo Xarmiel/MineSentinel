@@ -161,7 +161,7 @@ body {
 .page-header .section-title { margin-bottom: 0; }
 .card-actions { margin-top: 1.25rem; display: flex; justify-content: flex-end; }
 
-.camera-card, .aforo-card, .alertas-card, .deteccion-panel {
+.camera-card, .aforo-card, .alertas-card, .deteccion-panel, .grafico-card {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
@@ -427,6 +427,17 @@ body {
     align-items: start;
 }
 
+.graficos-grid {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1.3fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+}
+.grafico-card { margin-bottom: 0; }
+.grafico-card h3 { margin: 0 0 .75rem; }
+.grafico-lienzo { position: relative; height: 220px; }
+
 .riesgo-card {
     background: var(--surface);
     color: var(--text);
@@ -590,7 +601,7 @@ body {
 @media (max-width: 800px) {
     .content { grid-template-columns: 1fr; }
     .kpi-strip { grid-template-columns: 1fr 1fr; }
-    .dashboard-grid { grid-template-columns: 1fr; }
+    .dashboard-grid, .graficos-grid { grid-template-columns: 1fr; }
     .topbar { padding: .75rem 1rem; }
     .content, .content-single { padding: 1rem; }
 }

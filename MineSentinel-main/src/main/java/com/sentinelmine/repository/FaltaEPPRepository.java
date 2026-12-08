@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,6 +62,11 @@ public interface FaltaEPPRepository extends JpaRepository<FaltaEPP, Long> {
            "AND f.estadoAlerta <> com.sentinelmine.entity.enums.EstadoAlerta.DESCARTADA " +
            "GROUP BY f.epp.nombre ORDER BY COUNT(f) DESC")
     List<Object[]> contarInfraccionesPorEppTurnoActivo();
+
+    @Query("SELECT f.fechaHora FROM FaltaEPP f " +
+           "WHERE f.fechaHora >= :desde " +
+           "AND f.estadoAlerta <> com.sentinelmine.entity.enums.EstadoAlerta.DESCARTADA")
+    List<LocalDateTime> fechasInfraccionesDesde(@Param("desde") LocalDateTime desde);
 
     @Query("SELECT DISTINCT f.trackId FROM FaltaEPP f " +
            "WHERE f.eventoTurno.estado = com.sentinelmine.entity.enums.EstadoTurno.ACTIVO " +

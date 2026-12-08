@@ -424,6 +424,10 @@ class PipelineEPP:
         self.segundos_evaluacion = float(getattr(detector, 'segundos_evaluacion', 0.0))
         self.frames_abrir = max(1, int(getattr(detector, "frames_abrir", 3)))
         self.frames_cerrar = max(1, int(getattr(detector, "frames_cerrar", 8)))
+        # Pocas fotos con mucha confianza: los frames por debajo no cuentan para abrir.
+        self.confianza_captura = float(getattr(detector, "confianza_captura", 0.0))
+        self.reapertura_segundos = float(getattr(detector, "reapertura_segundos", 0.0))
+        self._cerrada_en: Dict[tuple, float] = {}
 
 
     def _cruces_de_linea(self, analisis, alto_frame: int) -> None:
@@ -547,6 +551,7 @@ class PipelineEPP:
                     self._en_fondo(self._cerrar_episodio, falta_id, track_id)
                 self._abiertas.pop(key, None)
                 self._cuenta_cerrar.pop(key, None)
+                self._cerrada_en[key] = time.time()
             else:
                 self._cuenta_cerrar[key] = cierre
 
@@ -557,10 +562,13 @@ class PipelineEPP:
                 self._primer_avistamiento[tid] = ahora
 
         for key, infraccion in incumpliendo.items():
-            self._historial_confianzas.setdefault(key, []).append(float(infraccion.confianza))
+            if infraccion.confianza >= self.confianza_captura:
+                self._historial_confianzas.setdefault(key, []).append(float(infraccion.confianza))
 
         for key, infraccion in incumpliendo.items():
-            if key in self._abiertas:
+            if key in self._abiertas or infraccion.confianza < self.confianza_captura:
+                continue
+            if ahora - self._cerrada_en.get(key, float("-inf")) < self.reapertura_segundos:
                 continue
 
             track_id = key[0]
