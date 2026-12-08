@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SentinelMine · Logs del sistema</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav(${turno})}"></div>
+
+<main class="content-single">
+    <div class="page-header">
+        <h2 class="section-title">Logs del sistema</h2>
+        <a th:href="@{/panel-admin/logs/descargar}" class="btn btn-secondary" th:if="${logDisponible}">Descargar log completo</a>
+    </div>
+
+    <p class="small">Backup automático de la base de datos: todos los días a las 02:00 (GitHub Actions, se guarda 14 días).
+        Salud del servicio: <a th:href="@{/actuator/health}" target="_blank">/actuator/health</a>.</p>
+
+    <h3>Registro de acciones de usuarios</h3>
+    <table class="tabla-historial">
+        <thead>
+        <tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${acciones}">
+            <td th:text="${#temporals.format(a.fechaHora, 'yyyy-MM-dd HH:mm:ss')}"></td>
+            <td th:text="${a.usuario}"></td>
+            <td th:text="${a.accion}"></td>
+            <td th:text="${a.detalle}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(acciones)}"><td colspan="4" class="tabla-vacia">Sin acciones registradas.</td></tr>
+        </tbody>
+    </table>
+
+    <div class="page-header" style="margin-top: 2rem;">
+        <h3>Log de la aplicación (últimas 300 líneas)</h3>
+        <form method="get" th:action="@{/panel-admin/logs}" class="filtro-acciones">
+            <label for="nivel">Nivel</label>
+            <select id="nivel" name="nivel" onchange="this.form.submit()">
+                <option value="" th:selected="${nivel == null or nivel == ''}">Todos</option>
+                <option th:each="n : ${ {'ERROR','WARN','INFO','DEBUG'} }" th:value="${n}" th:text="${n}" th:selected="${n == nivel}"></option>
+            </select>
+        </form>
+    </div>
+    <p class="small" th:unless="${logDisponible}">No hay archivo de log (revisa logging.file.name).</p>
+    <pre class="log-app" th:if="${logDisponible}"><th:block th:each="l : ${lineas}"><span th:text="${l}"
+        th:classappend="${#strings.contains(l, ' ERROR ')} ? 'log-error' : (${#strings.contains(l, ' WARN ')} ? 'log-warn' : '')"></span>
+</th:block></pre>
+</main>
+</body>
+</html>

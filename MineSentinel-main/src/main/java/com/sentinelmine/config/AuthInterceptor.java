@@ -32,12 +32,12 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         if (uri.startsWith("/login") || uri.startsWith("/logout") ||
             uri.startsWith("/css") || uri.startsWith("/js") || uri.startsWith("/images") ||
-            uri.equals("/favicon.ico")) {
+            uri.equals("/favicon.ico") || uri.startsWith("/actuator/health")) {
             return true;
         }
 
         HttpSession session = request.getSession(false);
-        if (uri.startsWith("/api/v1")) {
+        if (uri.startsWith("/api/v1") || uri.startsWith("/actuator")) {
             return apiPermitida(request, session, response);
         }
 
@@ -77,7 +77,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     static boolean permitidoSupervisor(String uri) {
-        return uri.equals("/") || uri.equals("/error")
+        return uri.equals("/") || uri.equals("/error") || uri.equals("/reporte/excel")
                 || uri.equals("/camara") || uri.startsWith("/camara/")
                 || uri.equals("/historial") || uri.startsWith("/historial/");
     }

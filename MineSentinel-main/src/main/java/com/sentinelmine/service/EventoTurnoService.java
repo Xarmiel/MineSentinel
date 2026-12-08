@@ -220,9 +220,7 @@ public class EventoTurnoService {
         if (!activos.isEmpty()) {
             turnoActualId = activos.get(0).getTurno().getTurnoId();
             for (EventoTurno ev : activos) {
-                ev.setEstado(EstadoTurno.CERRADO);
-                ev.setFechaFin(LocalDateTime.now());
-                eventoTurnoRepository.save(ev);
+                cerrarTurno(ev.getEventoId());  // deja el acta de auditoría como el cierre manual
             }
         }
 

@@ -110,6 +110,15 @@ CREATE TABLE IF NOT EXISTS usuarios (
     fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 11. Registro de acciones (quién hizo qué y cuándo)
+CREATE TABLE IF NOT EXISTS registro_acciones (
+    registro_id BIGSERIAL PRIMARY KEY,
+    usuario VARCHAR(50) NOT NULL,
+    accion VARCHAR(50) NOT NULL,
+    detalle VARCHAR(500),
+    fecha_hora TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- =============================================================================
 -- ÍNDICES ESTRATÉGICOS PARA ALTA VELOCIDAD DE CONSULTA Y AGREGACIONES
 -- =============================================================================
