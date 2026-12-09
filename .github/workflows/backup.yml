@@ -12,7 +12,7 @@ jobs:
     name: pg_dump diario
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Falla temprano y con un mensaje claro si faltan los secrets de conexión.
       # Requeridos: DB_HOST, DB_USERNAME, DB_PASSWORD.
