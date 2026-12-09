@@ -8,6 +8,8 @@ RUN mvn -q package -DskipTests
 
 FROM docker.io/library/eclipse-temurin:17-jre
 WORKDIR /app
+# Destino de logging.file.name; en Railway se monta un volumen aquí.
+RUN mkdir -p /app/logs
 COPY --from=build /app/target/*.jar app.jar
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75" \
     BROWSER_AUTO_LAUNCH=false \

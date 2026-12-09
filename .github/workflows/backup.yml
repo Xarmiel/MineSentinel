@@ -14,6 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Falla temprano y con un mensaje claro si faltan los secrets de conexión.
+      # Requeridos: DB_HOST, DB_USERNAME, DB_PASSWORD.
+      - name: Validar secrets de conexión
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          for var in DB_HOST DB_USERNAME DB_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Falta configurar el secret $var (Settings > Secrets and variables > Actions)"
+              exit 1
+            fi
+          done
+
       # pg_dump 17 sirve para servidores PostgreSQL 17 o anteriores.
       - name: Instalar cliente PostgreSQL 17
         run: |

@@ -1,0 +1,21 @@
+# Dataset "epp-mina" (Roboflow) para entrenar el detector de EPP de MineSentinel.
+#
+# NO pongas aqui la API key de Roboflow: este archivo se versiona.
+#
+# El orden de `names` debe coincidir con python_client/epp_config.yaml
+# (bloque `mapeo_clases`): 0 = gloves, 1 = goggles, 2 = helmet, 3 = vest.
+# Si tu export de Roboflow trae otro orden, reordena las clases en Roboflow
+# o actualiza `mapeo_clases` en epp_config.yaml antes de usar el modelo.
+#
+# `path` debe apuntar a la carpeta raiz del export (la que contiene train/,
+# valid/ y test/). Sustituye la ruta de ejemplo por la ruta real.
+path: /ruta/absoluta/al/dataset/epp-mina
+train: train/images
+val: valid/images
+test: test/images
+
+names:
+  0: gloves
+  1: goggles
+  2: helmet
+  3: vest
