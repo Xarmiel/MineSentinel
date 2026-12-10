@@ -77,5 +77,14 @@ class TestCrucesDeLinea(unittest.TestCase):
         self.assertEqual(enviados, ["ENTRADA", "SALIDA"])
 
 
+    def test_quedarse_en_la_linea_no_genera_movimientos(self):
+        enviados = []
+        cliente = SimpleNamespace(enviar_movimiento_aforo=lambda tipo, tid, rol: enviados.append(tipo))
+        p = PipelineEPP(detector=SimpleNamespace(), cliente=cliente, rol_id=1, linea=0.5)
+        for x1 in (10, 38, 42, 38, 42, 60):  # centro 20, 48, 52, 48, 52, 70: oscila en la franja y luego cruza
+            persona = Persona(track_id=1, caja=Caja(x1, 0, x1 + 20, 80), confianza=0.9)
+            p._cruces_de_linea(_analisis(personas=[persona]), 100)
+        self.assertEqual(enviados, ["ENTRADA"])
+
 if __name__ == "__main__":
     unittest.main()

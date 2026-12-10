@@ -399,6 +399,7 @@ class PipelineEPP:
 
     LADO_IZQUIERDA = "IZQUIERDA"
     LADO_DERECHA = "DERECHA"
+    MARGEN_LINEA = 0.05
 
     def __init__(self, detector, cliente: MineSentinelClient, rol_id: int = 1,
                  linea: float = 0.5, mostrar: bool = False, dry_run: bool = False,
@@ -434,8 +435,14 @@ class PipelineEPP:
         # Línea vertical: cruzar de izquierda a derecha es ENTRADA, al revés SALIDA.
         for persona in analisis.personas:
             x = persona.caja.centro[0] / max(1, ancho_frame)
-            lado = self.LADO_DERECHA if x >= self.linea else self.LADO_IZQUIERDA
             anterior = self.lado_por_track.get(persona.track_id)
+            # Franja muerta alrededor de la línea: sin ella, quien se queda cerca genera ENTRADA/SALIDA en cada frame.
+            if x >= self.linea + self.MARGEN_LINEA:
+                lado = self.LADO_DERECHA
+            elif x < self.linea - self.MARGEN_LINEA:
+                lado = self.LADO_IZQUIERDA
+            else:
+                continue
             self.lado_por_track[persona.track_id] = lado
             if anterior is None or anterior == lado:
                 continue

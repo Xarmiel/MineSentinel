@@ -6,6 +6,7 @@ import com.sentinelmine.entity.EventoTurno;
 import com.sentinelmine.entity.MovimientoAforo;
 import com.sentinelmine.entity.RolPersonal;
 import com.sentinelmine.entity.enums.EstadoTurno;
+import com.sentinelmine.entity.enums.TipoMovimiento;
 import com.sentinelmine.repository.EventoTurnoRepository;
 import com.sentinelmine.repository.MovimientoAforoRepository;
 import com.sentinelmine.repository.RolPersonalRepository;
@@ -64,6 +65,14 @@ public class MovimientoAforoService {
 
         RolPersonal rol = rolPersonalRepository.findById(dto.getRolId())
                 .orElseThrow(() -> new IllegalArgumentException("No existe el rol con ID #" + dto.getRolId()));
+
+        // Una salida con el aforo en 0 deja el neto negativo y "se come" la siguiente entrada en el dashboard.
+        if (dto.getTipoMovimiento() == TipoMovimiento.SALIDA && Boolean.TRUE.equals(rol.getRequiereAforo())) {
+            Integer neto = movimientoAforoRepository.calcularAforoNetoGlobalActivo();
+            if (neto == null || neto <= 0) {
+                throw new IllegalStateException("Aforo en 0: no hay nadie dentro para registrar una salida");
+            }
+        }
 
         MovimientoAforo movimiento = new MovimientoAforo(evento, rol, dto.getTipoMovimiento(), fechaHora, dto.getTrackId());
         MovimientoAforo guardado = movimientoAforoRepository.save(movimiento);

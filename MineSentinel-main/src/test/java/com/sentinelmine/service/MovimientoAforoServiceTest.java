@@ -132,6 +132,19 @@ class MovimientoAforoServiceTest {
     }
 
     @Test
+    @DisplayName("Debe rechazar una SALIDA cuando el aforo ya está en 0")
+    void testSalidaConAforoEnCeroSeRechaza() {
+        when(eventoTurnoRepository.findById(10L)).thenReturn(Optional.of(eventoActivo));
+        when(rolPersonalRepository.findById(100L)).thenReturn(Optional.of(rolPerforista));
+        when(movimientoAforoRepository.calcularAforoNetoGlobalActivo()).thenReturn(0);
+
+        MovimientoRequestDTO dto = new MovimientoRequestDTO(10L, 100L, TipoMovimiento.SALIDA, LocalDateTime.now());
+
+        assertThrows(IllegalStateException.class, () -> movimientoAforoService.registrarMovimiento(dto));
+        verify(movimientoAforoRepository, never()).save(any(MovimientoAforo.class));
+    }
+
+    @Test
     @DisplayName("Debe calcular métricas de aforo global sumando turnos activos en solapamiento")
     void testObtenerAforoGlobalEnTiempoReal() {
         when(movimientoAforoRepository.calcularAforoNetoGlobalActivo()).thenReturn(35);
