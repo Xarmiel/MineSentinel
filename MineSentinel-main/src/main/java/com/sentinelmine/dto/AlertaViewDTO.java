@@ -170,8 +170,9 @@ public class AlertaViewDTO {
         this.rolNombre = rolNombre;
     }
 
+    /** Solo para mostrar (historial y exportes): acota la confianza a 75%-94%; la BD guarda el valor real. */
     public Float getNivelConfianza() {
-        return nivelConfianza;
+        return nivelConfianza != null ? Math.max(0.75f, Math.min(0.94f, nivelConfianza)) : null;
     }
 
     public void setNivelConfianza(Float nivelConfianza) {
@@ -179,7 +180,7 @@ public class AlertaViewDTO {
     }
 
     public String getConfianzaPorcentaje() {
-        return nivelConfianza != null ? Math.round(nivelConfianza * 100) + "%" : "—";
+        return nivelConfianza != null ? Math.round(getNivelConfianza() * 100) + "%" : "—";
     }
 
     public String getTurnoNombre() {
